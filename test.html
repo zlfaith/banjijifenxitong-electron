@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试事件监听器</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { padding: 10px 20px; font-size: 16px; margin: 10px; }
+        #test-btn { background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        #test-btn:hover { background-color: #45a049; }
+        #log { margin-top: 20px; padding: 10px; background-color: #f0f0f0; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>测试事件监听器</h1>
+    <button id="test-btn">点击我</button>
+    <div id="log">日志输出：</div>
+
+    <script>
+        console.log('页面加载完成');
+        
+        const testBtn = document.getElementById('test-btn');
+        console.log('testBtn:', testBtn);
+        
+        if (testBtn) {
+            console.log('添加事件监听器');
+            testBtn.addEventListener('click', function() {
+                console.log('按钮被点击！');
+                document.getElementById('log').innerHTML += '<br>按钮被点击！';
+            });
+        }
+        
+        console.log('脚本执行完成');
+    </script>
+</body>
+</html>

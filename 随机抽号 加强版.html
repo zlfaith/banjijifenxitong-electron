@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>随机姓名抽取系统</title>
+    <style>
+        body {
+            font-family: '微软雅黑', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            background: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        #nameDisplay {
+            font-size: 5em; /* 原2.5em，放大两倍 */
+            font-weight: 900;
+            color: #1a73e8;
+            text-align: center;
+            margin: 20px 0;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px 30px; /* 适当增加间距配合大字体 */
+            padding: 20px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+
+        /* 根据名字数量动态调整字体大小 */
+        .name-item {
+            transition: all 0.3s;
+            padding: 15px 30px; /* 增加内边距配合大字体 */
+            border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        #controlBtn {
+            padding: 20px 60px;
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00c853, #009624);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+            margin: 20px 0;
+        }
+
+        #controlBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .upload-btn, .history-btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            border-radius: 35px;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+            border: none;
+            margin: 0 10px;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #1a73e8, #1557b0);
+        }
+
+        .history-btn {
+            background: linear-gradient(135deg, #7b1fa2, #4a148c);
+        }
+
+        .upload-btn:hover, .history-btn:hover {
+            transform: scale(1.08);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .reset-btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ff9800, #e65100);
+            color: white;
+            border-radius: 35px;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+            border: none;
+            margin: 0 10px;
+        }
+
+        .reset-btn:hover {
+            transform: scale(1.08);
+        }
+
+        /* 设置区域移到最下方 */
+        .settings {
+            display: flex;
+            gap: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-top: auto;
+            width: 100%;
+            max-width: 800px;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+        }
+
+        #countInput {
+            width: 70px;
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+        }
+
+        #excludeChecked {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 按钮组样式 */
+        .button-group {
+            display: flex;
+            margin: 10px 0;
+        }
+
+        /* 历史记录模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 40px; /* 增加内边距配合大字体 */
+            border-radius: 12px;
+            width: 90%;
+            max-width: 900px; /* 适当加宽模态框 */
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 36px; /* 放大关闭按钮 */
+            cursor: pointer;
+            color: #666;
+            transition: color 0.2s;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        .history-title {
+            margin-top: 0;
+            color: #1a73e8;
+            text-align: center;
+            font-size: 2.5em; /* 原约1.5em，放大两倍 */
+        }
+
+        .history-list {
+            margin-top: 30px;
+        }
+
+        .history-item {
+            margin-bottom: 35px; /* 增加间距 */
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-batch {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #555;
+            font-size: 1.5em; /* 原约0.8em，放大两倍 */
+        }
+
+        .history-names {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px; /* 增加间距 */
+        }
+
+        .history-name {
+            background-color: #f0f7ff;
+            padding: 10px 20px; /* 增加内边距 */
+            border-radius: 6px;
+            font-size: 1.5em; /* 原15px，放大两倍为30px */
+            color: #1a73e8;
+        }
+
+        .no-history {
+            text-align: center;
+            color: #999;
+            padding: 30px;
+            font-size: 1.5em; /* 放大提示文字 */
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .settings {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+            
+            .button-group {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .upload-btn, .reset-btn, .history-btn {
+                margin: 5px;
+                padding: 12px 24px;
+                font-size: 16px;
+            }
+            
+            #nameDisplay {
+                font-size: 4em; /* 原2em，放大两倍 */
+                gap: 15px 20px;
+            }
+            
+            .modal-content {
+                padding: 25px;
+                width: 95%;
+            }
+            
+            .history-title {
+                font-size: 2em;
+            }
+            
+            .history-name {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.4/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div id="nameDisplay">请上传Excel文件</div>
+        <button id="controlBtn" disabled>开始</button>
+        
+        <div class="button-group">
+            <label class="upload-btn">
+                📁 上传Excel文件
+                <input type="file" id="fileInput" accept=".xlsx, .xls">
+            </label>
+            
+            <button class="reset-btn" id="resetBtn" disabled>重置抽取记录</button>
+            
+            <button class="history-btn" id="historyBtn" disabled>📜 查看抽取记录</button>
+        </div>
+    </div>
+    
+    <!-- 设置区域移到最下方 -->
+    <div class="settings">
+        <div class="setting-item">
+            <label for="countInput">每次抽取人数:</label>
+            <input type="number" id="countInput" min="1" value="1">
+        </div>
+        <div class="setting-item">
+            <label for="excludeChecked">排除已抽取的人</label>
+            <input type="checkbox" id="excludeChecked" checked>
+        </div>
+    </div>
+
+    <!-- 历史记录模态框 -->
+    <div class="modal" id="historyModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <h2 class="history-title">抽取历史记录</h2>
+            <div class="history-list" id="historyList">
+                <!-- 历史记录将通过JS动态添加 -->
+                <div class="no-history">暂无抽取记录</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 添加点击或触控支持
+        function addClickOrTouch(element, handler) {
+            if (!element) return;
+            element.addEventListener('click', handler);
+            element.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                handler(e);
+            });
+        }
+
+        let names = [];
+        let remainingNames = []; // 用于存储未被抽取的名单
+        let drawnNames = []; // 用于存储已抽取的名单
+        let drawHistory = []; // 存储抽取历史，每个元素是一个批次的抽取结果
+        let isRolling = false;
+        let intervalId = null;
+        const nameDisplay = document.getElementById('nameDisplay');
+        const controlBtn = document.getElementById('controlBtn');
+        const countInput = document.getElementById('countInput');
+        const excludeChecked = document.getElementById('excludeChecked');
+        const resetBtn = document.getElementById('resetBtn');
+        const historyBtn = document.getElementById('historyBtn');
+        const historyModal = document.getElementById('historyModal');
+        const closeModal = document.getElementById('closeModal');
+        const historyList = document.getElementById('historyList');
+
+        // 精确读取第一列数据
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    
+                    // 精确获取A列数据
+                    const range = XLSX.utils.decode_range(worksheet['!ref']);
+                    const columnAData = [];
+                    
+                    for(let rowNum = range.s.r; rowNum <= range.e.r; rowNum++) {
+                        const cellAddress = XLSX.utils.encode_cell({r: rowNum, c: 0});
+                        const cell = worksheet[cellAddress];
+                        if(cell && cell.v !== undefined && cell.v !== null) {
+                            columnAData.push(cell.v.toString().trim());
+                        }
+                    }
+                    
+                    names = columnAData.filter(name => name.length > 0);
+                    remainingNames = [...names]; // 初始化剩余名单
+                    drawnNames = []; // 清空已抽取名单
+                    drawHistory = []; // 清空抽取历史
+                    updateHistoryDisplay(); // 更新历史记录显示
+                    
+                    if(names.length === 0) {
+                        nameDisplay.textContent = "文件没有有效数据";
+                        controlBtn.disabled = true;
+                        resetBtn.disabled = true;
+                        historyBtn.disabled = true;
+                        return;
+                    }
+                    
+                    // 设置最大可抽取人数
+                    countInput.max = names.length;
+                    // 如果当前设置的人数大于总人数，自动调整
+                    if(parseInt(countInput.value) > names.length) {
+                        countInput.value = names.length;
+                    }
+                    
+                    controlBtn.disabled = false;
+                    resetBtn.disabled = false;
+                    historyBtn.disabled = false;
+                    nameDisplay.textContent = `已加载 ${names.length} 个姓名，点击"开始"按钮抽取`;
+                    
+                } catch (error) {
+                    nameDisplay.textContent = "文件读取失败";
+                    console.error(error);
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        });
+
+        // 控制逻辑
+        addClickOrTouch(controlBtn, () => {
+            if (!isRolling) {
+                // 验证抽取人数
+                let drawCount = parseInt(countInput.value);
+                const exclude = excludeChecked.checked;
+                
+                // 处理边界情况
+                if (isNaN(drawCount) || drawCount < 1) {
+                    drawCount = 1;
+                    countInput.value = 1;
+                }
+                
+                // 如果需要排除已抽取的人，检查剩余人数
+                if (exclude && drawCount > remainingNames.length) {
+                    drawCount = remainingNames.length;
+                    countInput.value = drawCount;
+                    
+                    if (drawCount === 0) {
+                        nameDisplay.textContent = "所有人都已被抽取";
+                        return;
+                    }
+                }
+                
+                startRolling(drawCount, exclude);
+                controlBtn.textContent = '停止';
+                controlBtn.style.background = 'linear-gradient(135deg, #ff4444, #cc0000)';
+            } else {
+                stopRolling();
+                controlBtn.textContent = '开始';
+                controlBtn.style.background = 'linear-gradient(135deg, #00c853, #009624)';
+            }
+            isRolling = !isRolling;
+        });
+
+        // 重置抽取记录
+        addClickOrTouch(resetBtn, () => {
+            if (isRolling) {
+                stopRolling();
+                isRolling = false;
+                controlBtn.textContent = '开始';
+                controlBtn.style.background = 'linear-gradient(135deg, #00c853, #009624)';
+            }
+            
+            remainingNames = [...names];
+            drawnNames = [];
+            drawHistory = []; // 清空抽取历史
+            updateHistoryDisplay(); // 更新历史记录显示
+            nameDisplay.textContent = '已重置抽取记录';
+            setTimeout(() => nameDisplay.textContent = '', 1500);
+        });
+
+        // 查看历史记录
+        addClickOrTouch(historyBtn, () => {
+            historyModal.style.display = 'flex';
+        });
+
+        // 关闭历史记录模态框
+        addClickOrTouch(closeModal, () => {
+            historyModal.style.display = 'none';
+        });
+
+        // 点击模态框外部关闭
+        window.addEventListener('click', (e) => {
+            if (e.target === historyModal) {
+                historyModal.style.display = 'none';
+            }
+        });
+
+        function startRolling(drawCount, exclude) {
+            // 根据抽取人数动态调整字体大小（已按两倍比例调整）
+            adjustNameSize(drawCount);
+            
+            intervalId = setInterval(() => {
+                let displayNames = [];
+                let availableNames = exclude ? remainingNames : names;
+                
+                // 随机选择指定数量的名字（不重复）
+                let usedIndices = new Set();
+                for (let i = 0; i < drawCount; i++) {
+                    if (availableNames.length === 0) break;
+                    const randomIndex = Math.floor(Math.random() * availableNames.length);
+                    displayNames.push(availableNames[randomIndex]);
+                }
+                
+                // 显示选中的名字
+                nameDisplay.innerHTML = displayNames.map(name => 
+                    `<div class="name-item" style="transform: scale(${1 + Math.random()*0.1})">${name}</div>`
+                ).join('');
+            }, 50);
+        }
+
+        function stopRolling() {
+            clearInterval(intervalId);
+            
+            const drawCount = parseInt(countInput.value);
+            const exclude = excludeChecked.checked;
+            let availableNames = exclude ? [...remainingNames] : [...names];
+            
+            if (availableNames.length === 0) {
+                nameDisplay.textContent = "所有人都已被抽取";
+                return;
+            }
+            
+            let selectedNames = [];
+            
+            // 选择最终的名字（不重复）
+            let usedIndices = new Set();
+            for (let i = 0; i < drawCount; i++) {
+                if (availableNames.length === 0) break;
+                const randomIndex = Math.floor(Math.random() * availableNames.length);
+                selectedNames.push(availableNames[randomIndex]);
+                
+                // 如果需要排除已抽取的人，从剩余名单中移除
+                if (exclude) {
+                    remainingNames.splice(randomIndex, 1);
+                }
+            }
+            
+            // 添加到已抽取名单和历史记录
+            drawnNames.push(...selectedNames);
+            // 记录抽取时间
+            const drawTime = new Date();
+            drawHistory.push({
+                time: drawTime,
+                names: selectedNames
+            });
+            
+            // 更新历史记录显示
+            updateHistoryDisplay();
+            
+            // 根据抽取人数动态调整字体大小
+            adjustNameSize(drawCount);
+            
+            // 显示最终选中的名字
+            nameDisplay.innerHTML = selectedNames.map(name => 
+                `<div class="name-item" style="transform: scale(1.1)">${name}</div>`
+            ).join('');
+            
+            // 添加缩放动画
+            setTimeout(() => {
+                document.querySelectorAll('.name-item').forEach(item => {
+                    item.style.transform = 'scale(1)';
+                });
+            }, 200);
+        }
+
+        // 更新历史记录显示
+        function updateHistoryDisplay() {
+            if (drawHistory.length === 0) {
+                historyList.innerHTML = '<div class="no-history">暂无抽取记录</div>';
+                return;
+            }
+            
+            // 生成历史记录HTML
+            let historyHtml = '';
+            drawHistory.forEach((batch, index) => {
+                // 格式化时间
+                const timeStr = `${batch.time.getHours().toString().padStart(2, '0')}:${
+                    batch.time.getMinutes().toString().padStart(2, '0')}:${
+                    batch.time.getSeconds().toString().padStart(2, '0')}`;
+                
+                historyHtml += `
+                    <div class="history-item">
+                        <div class="history-batch">第 ${index + 1} 批 (${timeStr})</div>
+                        <div class="history-names">
+                            ${batch.names.map(name => `<span class="history-name">${name}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            historyList.innerHTML = historyHtml;
+        }
+
+        // 根据抽取人数调整名字显示大小（所有值都已按两倍比例调整）
+        function adjustNameSize(count) {
+            let fontSize = '5em'; // 原2.5em
+            if (count > 3) fontSize = '4em'; // 原2em
+            if (count > 6) fontSize = '3.4em'; // 原1.7em
+            if (count > 10) fontSize = '2.8em'; // 原1.4em
+            if (count > 15) fontSize = '2.4em'; // 原1.2em
+            
+            nameDisplay.style.fontSize = fontSize;
+        }
+
+        // 限制输入的抽取人数不超过总人数
+        countInput.addEventListener('change', () => {
+            let value = parseInt(countInput.value);
+            if (isNaN(value) || value < 1) {
+                value = 1;
+            } else if (value > names.length) {
+                value = names.length;
+            }
+            countInput.value = value;
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班级积分系统 - 登录</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .auth-modal {
+            background-color: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 400px;
+        }
+        h3 {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .admin-btn {
+            background-color: #8b5cf6;
+            color: white;
+        }
+        .teacher-btn {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .guest-btn {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        .input-container {
+            margin-bottom: 20px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .back-btn {
+            flex: 1;
+            padding: 10px;
+            background-color: #e5e7eb;
+            color: #374151;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .login-btn {
+            flex: 1;
+            padding: 10px;
+            background-color: #8b5cf6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .hint {
+            font-size: 12px;
+            color: #6b7280;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- 身份验证模态框 -->
+    <div id="auth-modal" class="auth-modal">
+        <!-- 身份选择 -->
+        <div id="auth-identity">
+            <h3>请选择身份</h3>
+            <div class="button-container">
+                <button id="admin-login-btn" class="button admin-btn">我是班主任</button>
+                <button id="teacher-login-btn" class="button teacher-btn">我是科任老师</button>
+                <button id="guest-view-btn" class="button guest-btn">仅查看（学生/家长）</button>
+            </div>
+            <p class="hint">首次使用请以班主任身份登录</p>
+        </div>
+        
+        <!-- 班主任密码输入 -->
+        <div id="auth-admin" style="display: none;">
+            <h3>班主任登录</h3>
+            <div class="input-container">
+                <input type="password" id="admin-pwd-input" placeholder="请输入班主任密码" autocomplete="off">
+            </div>
+            <div class="action-buttons">
+                <button id="admin-back-btn" class="back-btn" onclick="showIdentity()">返回</button>
+                <button id="admin-login-submit" class="login-btn" onclick="handleAdminLogin()">登录</button>
+            </div>
+        </div>
+        
+        <!-- 科任老师选择 -->
+        <div id="auth-teacher-select" style="display: none;">
+            <h3>请选择您的姓名</h3>
+            <div class="input-container">
+                <select id="teacher-select" class="input">
+                    <option value="">-- 请选择 --</option>
+                </select>
+            </div>
+            <div class="action-buttons">
+                <button id="teacher-select-back-btn" class="back-btn" onclick="showIdentity()">返回</button>
+                <button id="teacher-select-next-btn" class="login-btn" onclick="showTeacherPassword()">下一步</button>
+            </div>
+        </div>
+        
+        <!-- 科任老师密码输入 -->
+        <div id="auth-teacher-pwd" style="display: none;">
+            <h3>科任老师登录</h3>
+            <p id="teacher-name-display" style="text-align: center; color: #4b5563; font-weight: 500; margin-bottom: 20px;">姓名: <span style="font-weight: bold;"></span></p>
+            <div class="input-container">
+                <input type="password" id="teacher-pwd-input" placeholder="请输入密码" autocomplete="off">
+            </div>
+            <div class="action-buttons">
+                <button id="teacher-pwd-back-btn" class="back-btn" onclick="showTeacherSelect()">返回</button>
+                <button id="teacher-login-submit" class="login-btn" onclick="handleTeacherLogin()">登录</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 添加点击或触控支持
+        function addClickOrTouch(element, handler) {
+            if (!element) return;
+            element.addEventListener('click', handler);
+            element.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                handler(e);
+            });
+        }
+
+        // 简单的 classroomManager 模拟
+        const classroomManager = {
+            adminPassword: null,
+            teachers: [],
+            
+            encryptPassword: function(password) {
+                return CryptoJS.MD5(password).toString();
+            },
+            
+            verifyPassword: function(plainPassword, encryptedPassword) {
+                return this.encryptPassword(plainPassword) === encryptedPassword;
+            },
+            
+            saveData: function(key, value) {
+                localStorage.setItem(`classroom_${key}`, JSON.stringify(value));
+            },
+            
+            loadData: function(key) {
+                const data = localStorage.getItem(`classroom_${key}`);
+                return data ? JSON.parse(data) : null;
+            }
+        };
+
+        // 初始化时加载数据
+        classroomManager.adminPassword = classroomManager.loadData('admin_password');
+        classroomManager.teachers = classroomManager.loadData('teachers') || [];
+
+        // 显示身份选择
+        function showIdentity() {
+            document.getElementById('auth-identity').style.display = 'block';
+            document.getElementById('auth-admin').style.display = 'none';
+            document.getElementById('auth-teacher-select').style.display = 'none';
+            document.getElementById('auth-teacher-pwd').style.display = 'none';
+        }
+
+        // 显示班主任登录
+        function showAdminLogin() {
+            document.getElementById('auth-identity').style.display = 'none';
+            document.getElementById('auth-admin').style.display = 'block';
+            document.getElementById('auth-teacher-select').style.display = 'none';
+            document.getElementById('auth-teacher-pwd').style.display = 'none';
+            document.getElementById('admin-pwd-input').focus();
+        }
+
+        // 显示科任老师选择
+        function showTeacherSelect() {
+            document.getElementById('auth-identity').style.display = 'none';
+            document.getElementById('auth-admin').style.display = 'none';
+            document.getElementById('auth-teacher-select').style.display = 'block';
+            document.getElementById('auth-teacher-pwd').style.display = 'none';
+            
+            // 加载科任老师列表
+            const teacherSelect = document.getElementById('teacher-select');
+            teacherSelect.innerHTML = '<option value="">-- 请选择 --</option>';
+            
+            if (classroomManager.teachers.length === 0) {
+                showErrorMessage('暂无科任老师，请先由班主任添加。');
+                showIdentity();
+                return;
+            }
+            
+            classroomManager.teachers.forEach((teacher, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = teacher.username;
+                teacherSelect.appendChild(option);
+            });
+        }
+
+        // 显示科任老师密码输入
+        function showTeacherPassword() {
+            const teacherSelect = document.getElementById('teacher-select');
+            const selectedIndex = teacherSelect.value;
+            
+            if (!selectedIndex) {
+                showErrorMessage('请选择科任老师');
+                return;
+            }
+            
+            const teacher = classroomManager.teachers[selectedIndex];
+            document.getElementById('teacher-name-display').querySelector('span').textContent = teacher.username;
+            
+            document.getElementById('auth-identity').style.display = 'none';
+            document.getElementById('auth-admin').style.display = 'none';
+            document.getElementById('auth-teacher-select').style.display = 'none';
+            document.getElementById('auth-teacher-pwd').style.display = 'block';
+            document.getElementById('teacher-pwd-input').focus();
+        }
+
+        // 处理班主任登录
+        function handleAdminLogin() {
+            const pwd = document.getElementById('admin-pwd-input').value.trim();
+            
+            if (!pwd) {
+                showErrorMessage('请输入密码');
+                return;
+            }
+            
+            let isCorrect = false;
+            
+            if (classroomManager.adminPassword === null) {
+                // 首次设置密码
+                classroomManager.adminPassword = classroomManager.encryptPassword(pwd);
+                classroomManager.saveData('admin_password', classroomManager.adminPassword);
+                showErrorMessage('班主任密码设置成功！');
+                isCorrect = true;
+            } else {
+                // 验证密码
+                if (classroomManager.adminPassword.length === 32) {
+                    isCorrect = classroomManager.verifyPassword(pwd, classroomManager.adminPassword);
+                } else {
+                    isCorrect = pwd === classroomManager.adminPassword;
+                    if (isCorrect) {
+                        // 更新为加密密码
+                        classroomManager.adminPassword = classroomManager.encryptPassword(pwd);
+                        classroomManager.saveData('admin_password', classroomManager.adminPassword);
+                    }
+                }
+            }
+            
+            if (!isCorrect) {
+                showErrorMessage('班主任密码错误');
+                setTimeout(() => {
+                    const input = document.getElementById('admin-pwd-input');
+                    input.focus();
+                    input.select();
+                }, 100);
+                return;
+            }
+            
+            // 登录成功
+            if (window.electronAPI) {
+                window.electronAPI.sendLoginResult({
+                    role: 'admin',
+                    operator: '班主任',
+                    subject: null,
+                    teacherIndex: null
+                });
+            }
+        }
+
+        // 处理科任老师登录
+        function handleTeacherLogin() {
+            const teacherSelect = document.getElementById('teacher-select');
+            const selectedIndex = teacherSelect.value;
+            const pwd = document.getElementById('teacher-pwd-input').value.trim();
+            
+            if (!pwd) {
+                showErrorMessage('请输入密码');
+                return;
+            }
+            
+            const teacher = classroomManager.teachers[selectedIndex];
+            let isCorrect = false;
+            
+            if (teacher.password.length === 32) {
+                isCorrect = classroomManager.verifyPassword(pwd, teacher.password);
+            } else {
+                isCorrect = pwd === teacher.password;
+                if (isCorrect) {
+                    // 更新为加密密码
+                    teacher.password = classroomManager.encryptPassword(pwd);
+                    classroomManager.saveData('teachers', classroomManager.teachers);
+                }
+            }
+            
+            if (!isCorrect) {
+                showErrorMessage('密码错误');
+                setTimeout(() => {
+                    const input = document.getElementById('teacher-pwd-input');
+                    input.focus();
+                    input.select();
+                }, 100);
+                return;
+            }
+            
+            // 登录成功
+            if (window.electronAPI) {
+                window.electronAPI.sendLoginResult({
+                    role: 'teacher',
+                    operator: teacher.username,
+                    subject: teacher.subjectId,
+                    teacherIndex: parseInt(selectedIndex)
+                });
+            }
+        }
+
+        // 处理访客模式
+        function handleGuestLogin() {
+            if (window.electronAPI) {
+                window.electronAPI.sendLoginResult({
+                    role: 'guest',
+                    operator: '访客',
+                    subject: null,
+                    teacherIndex: null
+                });
+            }
+        }
+
+        // 显示自定义错误提示
+        function showErrorMessage(message) {
+            // 创建错误提示元素
+            const errorElement = document.createElement('div');
+            errorElement.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background-color: #ef4444;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                z-index: 9999;
+                font-size: 16px;
+                text-align: center;
+                animation: slideDown 0.3s ease-out;
+            `;
+            errorElement.textContent = message;
+            
+            // 添加动画样式
+            const styleElement = document.createElement('style');
+            styleElement.textContent = `
+                @keyframes slideDown {
+                    from {
+                        top: -50px;
+                        opacity: 0;
+                    }
+                    to {
+                        top: 20px;
+                        opacity: 1;
+                    }
+                }
+            `;
+            document.head.appendChild(styleElement);
+            
+            // 添加到页面
+            document.body.appendChild(errorElement);
+            
+            // 3 秒后移除
+            setTimeout(() => {
+                errorElement.style.animation = 'slideDown 0.3s ease-out reverse';
+                setTimeout(() => {
+                    if (errorElement.parentNode) {
+                        errorElement.parentNode.removeChild(errorElement);
+                    }
+                    if (styleElement.parentNode) {
+                        styleElement.parentNode.removeChild(styleElement);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // 事件监听器
+        addClickOrTouch(document.getElementById('admin-login-btn'), showAdminLogin);
+        addClickOrTouch(document.getElementById('teacher-login-btn'), showTeacherSelect);
+        addClickOrTouch(document.getElementById('guest-view-btn'), handleGuestLogin);
+        
+        // 按 Enter 键登录
+        document.getElementById('admin-pwd-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleAdminLogin();
+            }
+        });
+        
+        document.getElementById('teacher-pwd-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleTeacherLogin();
+            }
+        });
+    </script>
+</body>
+</html>

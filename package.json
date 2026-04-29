@@ -1,0 +1,39 @@
+{
+  "name": "classroom-points-system",
+  "version": "1.0.0",
+  "description": "班级积分系统（教师版）",
+  "author": "班级积分系统开发团队",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "package": "electron-packager . 班级积分系统 --platform=win32 --arch=x64 --out=dist --overwrite"
+  },
+  "build": {
+    "appId": "com.classroom.pointssystem",
+    "productName": "班级积分系统",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^27.0.0",
+    "electron-builder": "^24.6.0",
+    "electron-packager": "^17.1.2"
+  },
+  "dependencies": {
+    "ms": "^2.1.3"
+  }
+}

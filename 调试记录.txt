@@ -1,0 +1,8 @@
+"D:\software\npx.cmd" electron-packager . "班级积分系统" --platform=win32 --arch=x64 --out=dist --electron-version=28.3.3
+
+
+很强的一个bug：输入框不能输入：SOLO Coder
+
+alert()函数在Electron中会干扰浏览器的焦点管理，导致输入框在alert()关闭后无法正确获得焦点。通过使用自定义的错误提示，我们完全避免了这个问题，同时提供了更好的用户体验
+
+localStorage.setItem('classroom_admin_password', CryptoJS.MD5('202486').toString())
